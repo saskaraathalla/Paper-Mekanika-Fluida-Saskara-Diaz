@@ -1,0 +1,438 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+% Article layout modeled on the supplied "TUBES_FISTER_DINAMIKA_ROTASI_Gasing"
+% paper. The scientific content and reported numerical values are taken from
+% the supplied Overleaf_Venturi_ID.pdf.
+% ---------------------------------------------------------------------------
+\usepackage[a4paper,left=2.35cm,right=2.35cm,top=2.05cm,bottom=1.85cm,
+            headheight=15pt,headsep=0.55cm,footskip=0.75cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{lineno}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{placeins}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={Analisis Hubungan Kecepatan dan Tekanan Fluida pada Pipa Venturi},
+  pdfauthor={Saskara Athalla Rasendriya; M. Diaz Altair}
+}
+
+% Page header/footer, similar to the reference paper.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Article}
+\fancyhead[R]{\small Analisis Pipa Venturi}
+\renewcommand{\headrulewidth}{0.45pt}
+\fancyfoot[C]{\thepage}
+\renewcommand{\footrulewidth}{0pt}
+
+% Compact single-column article typography.
+\setlength{\parindent}{0.55cm}
+\setlength{\parskip}{2pt plus 0.5pt}
+\linespread{1.015}
+\raggedbottom
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+\setlength{\abovedisplayshortskip}{5pt plus 1pt minus 1pt}
+\setlength{\belowdisplayshortskip}{5pt plus 1pt minus 1pt}
+
+% Section hierarchy and spacing.
+\titleformat{\section}{\normalfont\bfseries\Large}{\thesection}{0.65em}{}
+\titleformat{\subsection}{\normalfont\bfseries\large}{\thesubsection}{0.65em}{}
+\titlespacing*{\section}{0pt}{1.05ex plus 0.3ex minus 0.2ex}{0.55ex plus 0.15ex}
+\titlespacing*{\subsection}{0pt}{0.8ex plus 0.2ex minus 0.2ex}{0.35ex plus 0.1ex}
+
+% Figure/table captions and names in Indonesian.
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\captionsetup{font=small,labelfont=bf,labelsep=colon,skip=3pt,justification=centering}
+
+% Right-side line numbering, as in the reference article.
+\modulolinenumbers[1]
+\linenumberfont{\normalfont\tiny}
+\setlength{\linenumbersep}{8pt}
+\rightlinenumbers
+
+% Compact lists.
+\setlist[enumerate]{leftmargin=1.25cm,itemsep=2pt,topsep=3pt,parsep=0pt}
+\setlist[itemize]{leftmargin=1.0cm,itemsep=2pt,topsep=3pt,parsep=0pt}
+
+% Python code appearance.
+\lstdefinestyle{pythonstyle}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!65},
+  stringstyle=\color{black},
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  rulecolor=\color{black!35},
+  xleftmargin=0.25cm,
+  xrightmargin=0.25cm,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+\newcommand{\LperS}{\,\mathrm{L/s}}
+\newcommand{\Rey}{\mathrm{Re}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\begin{document}
+\thispagestyle{fancy}
+
+\noindent\textit{Article}\par
+\vspace{3pt}
+{\noindent\LARGE\bfseries
+\emergencystretch=2em Analisis Hubungan Kecepatan dan Tekanan Fluida pada Pipa Venturi Berdasarkan Persamaan Bernoulli Menggunakan Python\par}
+\vspace{8pt}
+
+{\large Saskara Athalla Rasendriya\textsuperscript{1,*}, M. Diaz Altair\textsuperscript{1}\par}
+\vspace{3pt}
+{\small
+\textsuperscript{1} Program Studi Teknologi Rekayasa Instrumentasi, Institut Teknologi Sepuluh Nopember, Surabaya, Indonesia.\par
+Saskara Athalla Rasendriya; NRP: 2042261058; email: \href{mailto:2042261058@student.its.ac.id}{2042261058@student.its.ac.id}.\par
+M. Diaz Altair; NRP: 2042261098; email: \href{mailto:2042261098@student.its.ac.id}{2042261098@student.its.ac.id}.\par
+\textsuperscript{*} Correspondence: \href{mailto:2042261058@student.its.ac.id}{2042261058@student.its.ac.id}.\par
+}
+\vspace{8pt}
+
+\linenumbers
+\begin{center}
+  \textbf{Abstract}
+\end{center}
+\begin{list}{}{\leftmargin=1.15cm\rightmargin=0cm\topsep=0pt\parsep=0pt}
+\item[] Pipa Venturi mempersempit penampang aliran sehingga kecepatan air naik dan, menurut persamaan Bernoulli, tekanannya turun di bagian sempit (\textit{throat}). Beda tekanan itu dipakai untuk mengukur debit. Laporan ini membuat simulasi Python sederhana untuk pipa Venturi (diameter masuk 50 mm, rasio diameter $\beta=0{,}5$, air 20~$^\circ$C) dan menampilkan hasilnya dengan Gnuplot. Pada debit 3~L/s, kecepatan di throat adalah 6{,}11~m/s dan beda tekanannya 17{,}48~kPa. Hitungan numerik cocok dengan rumus Bernoulli (selisih maksimum 0{,}76~Pa) dan ketelitiannya turun secara kuadrat terhadap ukuran sel (orde 1{,}99). Model dengan rugi memberi koefisien discharge $C_d\approx0{,}99$, sesuai pustaka untuk aliran cukup deras tetapi terlalu tinggi sampai 7{,}8\% untuk aliran sangat lambat. Eksperimen numerik memvariasikan $\beta$ dan tekanan masuk (batas kavitasi), dan rantai pengukurannya dianalisis secara sederhana: galat debit sekitar 0{,}36\% pada 3~L/s, tetapi 12{,}9\% pada 0{,}5~L/s.
+\end{list}
+\vspace{4pt}
+\noindent\textbf{Keywords:} Pipa Venturi; persamaan Bernoulli; kecepatan fluida; tekanan statis; debit aliran; simulasi Python; Gnuplot.
+\vspace{4pt}
+\hrule
+\vspace{5pt}
+
+\section{Rumusan Kasus dan Sumber}
+\subsection{Kasus}
+Air bersuhu 20~$^\circ$C mengalir tunak (stabil) dalam pipa mendatar berdiameter $D_1=50$~mm. Pipa menyempit menjadi diameter $d=\beta D_1$ (\textit{throat}) lalu melebar kembali (\textit{diffuser}). Alat ini disebut pipa Venturi dan banyak dipakai sebagai pengukur debit.
+
+\subsection{Pertanyaan}
+\begin{enumerate}
+  \item Bagaimana kecepatan $v$ dan tekanan $p$ berubah sepanjang pipa Venturi?
+  \item Bagaimana rasio diameter $\beta$ memengaruhi beda tekanan, dan apakah tekanan di throat bisa terlalu rendah (kavitasi)?
+  \item Seberapa jauh hasil ideal (tanpa rugi) berbeda dari alat nyata, dan kapan model sederhana ini masih bisa dipercaya?
+  \item Seberapa teliti debit dapat diukur dari beda tekanan dengan sensor yang nyata?
+\end{enumerate}
+
+\subsection{Sumber}
+Teori dasar mengikuti buku teks mekanika fluida \cite{white} dan standar pipa Venturi ISO 5167-4 \cite{iso}. Data pembanding koefisien discharge berasal dari Wells dan Sharifian \cite{wells} (jurnal \textit{Heliyon}, terindeks ScienceDirect); perilaku koefisien tersebut pada aliran lambat dibahas oleh Hollingshead dkk. \cite{hollingshead} (\textit{Journal of Petroleum Science and Engineering}). Pembahasan kavitasi merujuk pada studi Zhang dkk. \cite{zhang}.
+
+\section{Model Fisika dan Penurunan}
+\subsection{Diagram}
+Gambar~\ref{fig:diagram} menunjukkan pipa Venturi yang dimodelkan. Tekanan diukur di dua titik: titik 1 di pipa masuk dan titik 2 di throat. Sudut penyempitan 21$^\circ$ dan pelebaran 7$^\circ$ mengikuti bentuk Venturi klasik pada ISO 5167-4.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/venturi_diagram.png}
+  \caption{Skema pipa Venturi (panjang tidak digambar sesuai skala).}
+  \label{fig:diagram}
+\end{figure}
+
+\subsection{Asumsi}
+Air dianggap tidak dapat dimampatkan (massa jenis tetap), aliran tunak, pipa mendatar (pengaruh ketinggian diabaikan), dan kecepatan dianggap sama di seluruh penampang. Pada model ideal aliran dianggap tanpa gesekan.
+
+\subsection{Penurunan}
+\noindent\textbf{Kontinuitas.} Karena air tidak dapat dimampatkan, debit $Q$ sama di setiap penampang:
+\begin{equation}
+  Q=A_1v_1=A_2v_2, \qquad A=\frac{\pi D^2}{4}.
+\end{equation}
+Penampang yang lebih sempit berarti kecepatan yang lebih besar.
+
+\noindent\textbf{Bernoulli.} Tanpa gesekan, usaha oleh gaya tekanan menjadi tambahan energi kinetik. Dari $\rho v\,\mathrm{d}v/\mathrm{d}x=-\mathrm{d}p/\mathrm{d}x$ diperoleh
+\begin{equation}
+  p_1+\frac{1}{2}\rho v_1^2=p_2+\frac{1}{2}\rho v_2^2.
+\end{equation}
+Jadi, di tempat yang kecepatannya besar, tekanannya kecil.
+
+\noindent\textbf{Rumus Venturi.} Dengan $v_1=\beta^2v_2$ dari Persamaan (1), Persamaan (2) menjadi
+\begin{equation}
+  \begin{aligned}
+    \Delta p &= p_1-p_2=\frac{1}{2}\rho(1-\beta^4)v_2^2,\\
+    Q &= A_2\sqrt{\frac{2\Delta p}{\rho(1-\beta^4)}},\qquad
+    \beta=\frac{d}{D_1}.
+  \end{aligned}
+\end{equation}
+Beda tekanan $\Delta p$ naik sebanding dengan $Q^2$ dan naik tajam bila $\beta$ diperkecil.
+
+\noindent\textbf{Koefisien discharge.} Pada alat nyata ada rugi (gesekan dan lainnya), sehingga debit sebenarnya sedikit lebih kecil daripada debit rumus ideal:
+\begin{equation}
+  C_d=\frac{Q_{\text{sebenarnya}}}{Q_{\text{rumus ideal}}}<1.
+\end{equation}
+Nilai $C_d$ bergantung pada seberapa deras aliran, yang dinyatakan oleh bilangan Reynolds $\Rey$ (besaran tanpa satuan; makin besar $\Rey$, makin deras aliran). Pada simulasi, “model dengan rugi” memperhitungkan gesekan dinding dan rugi di diffuser (koefisien rugi diffuser diasumsikan 0{,}1); rumus rincinya ada di kode Python dan tidak diperlukan untuk memahami hasilnya.
+
+\noindent\textbf{Syarat kavitasi.} Jika tekanan di throat turun sampai tekanan uap air $p_v$, air dapat menguap dan membentuk gelembung (kavitasi). Pada model ideal, tekanan terendah ada di throat, $p_2=p_1-\Delta p$. Debit batasnya diperoleh dengan mengganti $\Delta p=p_1-p_v$ pada Persamaan (3).
+
+\subsection{Besaran dan satuan}
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.25cm} c >{\raggedright\arraybackslash}p{2.05cm} X@{}}
+\toprule
+\textbf{Besaran} & \textbf{Simbol} & \textbf{Satuan SI} & \textbf{Nilai}\\
+\midrule
+Massa jenis air (20 $^\circ$C) & $\rho$ & kg/m$^3$ & 998{,}2\\
+Tekanan uap air & $p_v$ & Pa & 2339\\
+Tekanan masuk (asumsi) & $p_1$ & Pa & $2{,}0\times10^5$\\
+Diameter pipa dan throat & $D_1,d$ & m & 0{,}050 dan 0{,}025\\
+Rasio diameter & $\beta$ & tanpa satuan & 0{,}5 (divariasikan 0{,}3--0{,}7)\\
+Debit & $Q$ & m$^3$/s & $3\times10^{-3}$ (divariasikan)\\
+Kecepatan & $v$ & m/s & hasil hitungan\\
+Tekanan, beda tekanan & $p,\Delta p$ & Pa & hasil hitungan\\
+Koefisien discharge & $C_d$ & tanpa satuan & hasil hitungan\\
+Bilangan Reynolds & $\Rey$ & tanpa satuan & hasil hitungan\\
+\bottomrule
+\end{tabularx}
+\caption{Besaran, satuan SI, dan nilai yang dipakai (1~L/s = $10^{-3}$~m$^3$/s).}
+\label{tab:parameters}
+\end{table}
+
+Pemeriksaan satuan Persamaan (2): $\rho v^2$ bersatuan kg/m$^3\cdot$m$^2$/s$^2$ = kg/(m\,s$^2$) = Pa, sama dengan satuan $p$. Persamaan (3): $A_2\sqrt{\Delta p/\rho}$ bersatuan m$^2\cdot$m/s = m$^3$/s, yaitu satuan debit.
+
+\section{Program Python dan Keterulangan Hasil}
+Program ditulis dalam Python 3 dengan pustaka NumPy saja. Pipa dibagi menjadi lima bagian (masuk, menyempit, throat, melebar, keluar) dan tekanan dihitung langkah demi langkah sepanjang pipa dengan aturan trapesium. Alur kerjanya:
+\begin{center}
+\small\texttt{run\_simulation.py $\rightarrow$ data .csv $\rightarrow$ Gnuplot $\rightarrow$ grafik .pdf $\rightarrow$ laporan .tex}
+\end{center}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{0.94\textwidth}{@{}p{4.0cm}X@{}}
+\toprule
+\textbf{Berkas} & \textbf{Fungsi}\\
+\midrule
+\texttt{src/venturi.py} & model fisika (geometri, Bernoulli, rugi, $C_d$, kavitasi)\\
+\texttt{run\_simulation.py} & menjalankan semua eksperimen, menulis data/	exttt{*.csv}\\
+\texttt{gnuplot/plots\_id.gp} & membaca CSV, membuat grafik .pdf\\
+\texttt{tests/test\_venturi.py} & 9 uji otomatis (kekekalan massa, orde ketelitian, dll.)\\
+\texttt{README.md} & petunjuk menjalankan\\
+\bottomrule
+\end{tabularx}
+\caption{Struktur program.}
+\label{tab:programfiles}
+\end{table}
+
+Cara menjalankan (dari folder project):
+\begin{lstlisting}[style=pythonstyle]
+python3 run_simulation.py
+gnuplot gnuplot/plots_id.gp
+\end{lstlisting}
+
+Seluruh proses bersifat deterministik (bilangan acak, bila ada, memakai seed tetap 42), dan dua kali menjalankan program menghasilkan berkas CSV yang identik. Inti rumus Venturi dalam kode:
+\begin{lstlisting}[style=pythonstyle]
+def dp_ideal_from_q(geom, fluid, Q):
+    # beda tekanan dari debit
+    return 0.5 * fluid.rho * (1.0 - geom.beta**4) * \
+           (Q / geom.area(geom.d))**2
+
+def q_ideal_from_dp(geom, fluid, dP):
+    # debit dari beda tekanan
+    return geom.area(geom.d) * np.sqrt(
+        2.0 * dP / (fluid.rho * (1.0 - geom.beta**4))
+    )
+\end{lstlisting}
+
+\section{Verifikasi dan Batas Validasi}
+\subsection{Kasus acuan}
+Kasus acuan adalah $Q=3$~L/s dengan $\beta=0{,}5$. Kecepatan di pipa masuk $v_1=1{,}53$~m/s dan di throat $v_2=6{,}11$~m/s. Rumus Venturi memberi $\Delta p=17{,}48$~kPa. Gambar~\ref{fig:velocity} dan~\ref{fig:pressure} menampilkan profil kecepatan dan tekanan.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.83\textwidth]{figures/velocity_profile.png}
+  \caption{Kecepatan air dan diameter pipa sepanjang sumbu. Kecepatan terbesar (6{,}11~m/s) ada di throat.}
+  \label{fig:velocity}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.83\textwidth]{figures/pressure_profile.png}
+  \caption{Tekanan sepanjang pipa: rumus Bernoulli (garis), hitungan numerik (lingkaran), dan model dengan rugi. Tekanan terendah model ideal adalah 182{,}5~kPa di throat; pada model dengan rugi, tekanan tidak pulih sepenuhnya.}
+  \label{fig:pressure}
+\end{figure}
+
+\subsection{Pembanding 1: hitungan numerik terhadap rumus Bernoulli}
+Pada kasus ideal, hasil hitungan numerik harus sama dengan rumus Bernoulli. Selisih (galat) terbesar hanya 0{,}76~Pa (sekitar 0{,}0004\% dari tekanan masuk) untuk $n=200$ sel per bagian pipa. Bila jumlah sel digandakan, galat turun sekitar empat kali lipat (Tabel~\ref{tab:convergence}, Gambar~\ref{fig:convergence}); ini berarti ketelitian berorde dua (hasil kecocokan: orde 1{,}99), sesuai harapan untuk aturan trapesium.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}r r r@{}}
+\toprule
+$n$ (sel per bagian) & jumlah titik & galat maksimum [Pa]\\
+\midrule
+5 & 26 & 1190{,}9\\
+10 & 51 & 303{,}7\\
+20 & 101 & 76{,}3\\
+40 & 201 & 19{,}1\\
+80 & 401 & 4{,}78\\
+160 & 801 & 1{,}19\\
+320 & 1601 & 0{,}30\\
+\bottomrule
+\end{tabular}
+\caption{Uji kekonvergenan (kasus ideal, $Q=3$~L/s).}
+\label{tab:convergence}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/convergence_error.png}
+  \caption{Galat terhadap jumlah sel (skala log--log); garis putus-putus menunjukkan penurunan $\propto 1/n^2$.}
+  \label{fig:convergence}
+\end{figure}
+
+Uji otomatis lainnya: kekekalan massa (Persamaan (1)) terpenuhi sampai ketelitian mesin, dan pada model ideal besaran $p+\frac{1}{2}\rho v^2$ tetap konstan.
+
+\subsection{Pembanding 2: koefisien discharge terhadap pustaka}
+Model dengan rugi memberi $C_d=0{,}9897$ pada $Q=3$~L/s ($\Rey\approx76\,105$). Gambar~\ref{fig:cd} dan Tabel~\ref{tab:cd} membandingkan $C_d$ model dengan nilai hasil komputasi pada pustaka \cite{wells} (dibaca dari Tabel 7 pustaka tersebut) serta nilai ISO 5167-4 sebesar 0{,}995 untuk bagian menyempit hasil mesin \cite{iso}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/discharge_coefficient.png}
+  \caption{Koefisien discharge terhadap bilangan Reynolds.}
+  \label{fig:cd}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}r r r r@{}}
+\toprule
+$\Rey$ & $C_d$ pustaka & $C_d$ model & Galat relatif [\%]\\
+\midrule
+$5\times10^3$ & 0{,}91 & 0{,}9807 & +7{,}8\\
+$1\times10^4$ & 0{,}94 & 0{,}9839 & +4{,}7\\
+$5\times10^4$ & 0{,}97 & 0{,}9888 & +1{,}9\\
+$1\times10^5$ & 0{,}97 & 0{,}9903 & +2{,}1\\
+$2\times10^5$ & 0{,}98 & 0{,}9915 & +1{,}2\\
+$5\times10^5$ & 0{,}98 & 0{,}9927 & +1{,}3\\
+$1\times10^6$ & 0{,}99 & 0{,}9935 & +0{,}4\\
+\bottomrule
+\end{tabular}
+\caption{Perbandingan $C_d$ model dan pustaka; galat $=(C_{d,\mathrm{model}}-C_{d,\mathrm{pustaka}})/C_{d,\mathrm{pustaka}}$.}
+\label{tab:cd}
+\end{table}
+
+\noindent\textbf{Batas validasi.} Untuk $\Rey\geq2\times10^5$ galat model paling besar 1{,}3\% dan selisih dari nilai ISO kurang dari 0{,}4\%. Untuk aliran lambat ($\Rey=5\times10^3$) galatnya naik menjadi 7{,}8\%, karena model sederhana ini tidak memuat tebalnya lapisan batas di dekat dinding dan efek aliran yang tidak seragam; pada pustaka \cite{hollingshead,wells} efek ini membuat $C_d$ turun tajam saat $\Rey$ kecil. Jadi model dapat dipakai untuk $\Rey\gtrsim5\times10^4$ (galat sekitar 2\% atau kurang). Persamaan Bernoulli sendiri juga tidak berlaku bila gesekan dominan, bila diffuser terlalu curam sehingga aliran terlepas dari dinding, atau bila terjadi kavitasi. \textit{Catatan:} tidak ada percobaan laboratorium dalam laporan ini; pembandingnya adalah rumus analitik dan data pustaka.
+
+\section{Eksperimen Numerik dan Analisis}
+\subsection{Variasi rasio diameter \texorpdfstring{$\beta$}{beta}}
+Gambar~\ref{fig:dpq} memperlihatkan $\Delta p$ terhadap $Q$ untuk lima nilai $\beta$: grafiknya berupa parabola karena $\Delta p\propto Q^2$. Pada debit tetap, makin kecil $\beta$ makin besar beda tekanan (Gambar~\ref{fig:dpbeta}, Tabel~\ref{tab:beta}). Misalnya, memperkecil $\beta$ dari 0{,}5 ke 0{,}3 menaikkan $\Delta p$ sebesar 8{,}2 kali, karena
+\[
+  \Delta p\propto\frac{1-\beta^4}{\beta^4}.
+\]
+Sinyal yang besar memudahkan pengukuran, tetapi kecepatan di throat juga besar dan tekanan di sana makin rendah.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/dp_vs_flow_beta.png}
+  \caption{Beda tekanan ideal terhadap debit untuk lima rasio diameter.}
+  \label{fig:dpq}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/dp_vs_beta.png}
+  \caption{Beda tekanan pada $Q=3$~L/s terhadap $\beta$: teori dan hitungan numerik cocok.}
+  \label{fig:dpbeta}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}c c c c >{\raggedleft\arraybackslash}X@{}}
+\toprule
+$\beta$ & $d$ [mm] & $v_2$ [m/s] & $\Delta p$ [kPa] & $Q$ batas kavitasi [L/s]\\
+\midrule
+0{,}3 & 15{,}0 & 16{,}98 & 142{,}68 & 3{,}53\\
+0{,}4 & 20{,}0 & 9{,}55 & 44{,}35 & 6{,}33\\
+0{,}5 & 25{,}0 & 6{,}11 & 17{,}48 & 10{,}09\\
+0{,}6 & 30{,}0 & 4{,}24 & 7{,}82 & 15{,}08\\
+0{,}7 & 35{,}0 & 3{,}12 & 3{,}69 & 21{,}96\\
+\bottomrule
+\end{tabularx}
+\caption{Pengaruh $\beta$ pada $Q=3$~L/s dan $p_1=200$~kPa.}
+\label{tab:beta}
+\end{table}
+
+\subsection{Batas kavitasi}
+Gambar~\ref{fig:cavitation} menunjukkan tekanan ideal di throat terhadap debit. Kavitasi mulai mungkin terjadi saat kurva menyentuh tekanan uap air (garis putus-putus). Untuk $\beta=0{,}5$ dan $p_1=200$~kPa, batas ini tercapai pada $Q=10{,}1$~L/s, jauh di atas debit kerja 3~L/s; untuk $\beta=0{,}3$ batasnya hanya 3{,}5~L/s. Bila tekanan masuk diturunkan menjadi 100~kPa, batas untuk $\beta=0{,}5$ turun menjadi 7{,}1~L/s, dan bila dinaikkan menjadi 300~kPa batasnya naik menjadi 12{,}4~L/s. Ini perkiraan ideal; pada aliran nyata kavitasi dapat muncul lebih awal \cite{zhang}, sehingga angka ini dipakai sebagai batas aman, bukan batas pasti.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/cavitation_limit.png}
+  \caption{Tekanan ideal di throat terhadap debit untuk lima nilai $\beta$.}
+  \label{fig:cavitation}
+\end{figure}
+
+\section{Kaitan dengan Instrumentasi}
+\subsection{Rantai pengukuran}
+Dalam praktik debit tidak diukur langsung. Venturi mengubah debit menjadi beda tekanan, lalu sensor beda tekanan (\textit{DP transmitter}) mengubahnya menjadi sinyal listrik, yang dibaca oleh pengubah analog-ke-digital (ADC), dan komputer menghitung debit dengan Persamaan (3) (Gambar~\ref{fig:measurement}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.94\textwidth]{figures/measurement_chain.png}
+  \caption{Rantai pengukuran dan sumber galat utamanya.}
+  \label{fig:measurement}
+\end{figure}
+
+\subsection{Galat debit (perhitungan sederhana)}
+Karena $Q\propto\sqrt{\Delta p}$, galat relatif debit adalah setengah galat relatif beda tekanan:
+\begin{equation}
+  \frac{\delta Q}{Q}\approx\frac{1}{2}\frac{\delta(\Delta p)}{\Delta p}.
+\end{equation}
+Galat sensor dinyatakan sebagai persen dari rentang ukurnya, sehingga nilainya tetap dalam pascal. Sebagai asumsi (bukan data alat tertentu) dipakai rentang sensor 50~kPa dan akurasi $\pm0{,}25\%$ dari rentang (yaitu $\pm125$~Pa); pembanding yang lebih baik: $\pm0{,}075\%$ ($\pm37{,}5$~Pa). Rentang 50~kPa sesuai dengan debit maksimum sekitar 5{,}1~L/s pada alat ini.
+
+\subsection{Hasil dan batas}
+Pada debit rendah $\Delta p$ kecil, sedangkan galat sensor tetap, sehingga galat relatif debit membesar tajam (Gambar~\ref{fig:measurement_error}). Dengan akurasi $\pm0{,}25\%$, galat debit adalah sekitar 0{,}36\% pada 3~L/s tetapi 12{,}9\% pada 0{,}5~L/s. Agar galat tidak melebihi 2\%, debit harus di atas 1{,}3~L/s (sekitar 25\% dari debit maksimum, atau perbandingan jangkauan ukur sekitar 4{,}0:1). Dengan sensor yang lebih akurat ($\pm0{,}075\%$) batas bawahnya turun menjadi 0{,}7~L/s. Jadi batas bawah jangkauan pengukuran ditentukan oleh akurasi sensor, bukan oleh fisika Venturi. Sebagai alternatif murah, manometer pipa-U berisi raksa dapat dipakai: pada 3~L/s selisih tinggi raksanya sekitar 142~mm ($\Delta p=(\rho_{\text{raksa}}-\rho)g\Delta h$). Perhitungan sederhana ini belum memasukkan galat ukuran pipa, massa jenis, dan $C_d$; pada kajian lengkap, ketidakpastian $C_d$ saja (diasumsikan 1\%) sudah membuat galat debit tidak pernah di bawah sekitar 1\% walau sensor sangat baik.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.76\textwidth]{figures/flow_measurement_error.png}
+  \caption{Galat relatif debit akibat galat sensor beda tekanan (Persamaan (5)).}
+  \label{fig:measurement_error}
+\end{figure}
+
+\section{Kesimpulan dan Keterbatasan}
+\begin{itemize}
+  \item Pada $Q=3$~L/s dan $\beta=0{,}5$, air mempercepat dari 1{,}53~m/s menjadi 6{,}11~m/s dan tekanan turun sebesar 17{,}48~kPa di throat; hitungan numerik cocok dengan rumus Bernoulli.
+  \item Beda tekanan sebanding dengan $Q^2$ dan naik tajam bila $\beta$ diperkecil; $\beta$ kecil juga membuat batas kavitasi lebih rendah.
+  \item Koefisien discharge model $\approx0{,}98$--0{,}99, sesuai pustaka untuk $\Rey\gtrsim5\times10^4$ tetapi terlalu tinggi sampai 7{,}8\% pada aliran sangat lambat.
+  \item Pada debit rendah, ketelitian pengukuran dibatasi oleh akurasi sensor tekanan.
+\end{itemize}
+
+\noindent\textbf{Keterbatasan.} Model satu dimensi (tanpa lapisan batas dan pelepasan aliran); koefisien rugi diffuser dan semua parameter sensor adalah asumsi; data pembanding berasal dari pustaka (hasil komputasi), bukan percobaan sendiri; variasi $\Rey$ dilakukan sebagai percobaan numerik tanpa memperhitungkan kavitasi. Pengembangan lanjutan: perbandingan dengan simulasi CFD atau percobaan di laboratorium.
+
+\enlargethispage{5\baselineskip}
+\begin{thebibliography}{9}\footnotesize
+\bibitem{white} F. M. White, \textit{Fluid Mechanics}; McGraw-Hill (buku teks).
+\bibitem{iso} ISO 5167-4, \textit{Measurement of fluid flow by means of pressure differential devices inserted in circular cross-section conduits running full -- Part 4: Venturi tubes}; International Organization for Standardization.
+\bibitem{wells} K. Wells and A. Sharifian, ``Design of short Venturi flow meters for incompressible and isothermal flow applications,'' \textit{Heliyon}, vol. 10, art. e29311, 2024. doi:10.1016/j.heliyon.2024.e29311.
+\bibitem{hollingshead} C. L. Hollingshead et al., ``Discharge coefficient performance of Venturi, standard concentric orifice plate, V-cone and wedge flow meters at low Reynolds numbers,'' \textit{Journal of Petroleum Science and Engineering}, vol. 78, no. 3--4, 2011.
+\bibitem{zhang} Z. Zhang et al., ``Numerical simulation and experimental verification of venturi tube hydraulic cavitation,'' \textit{PLOS ONE}, 2026. doi:10.1371/journal.pone.0336755.
+\end{thebibliography}
+
+\end{document}
